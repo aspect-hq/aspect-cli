@@ -1,11 +1,11 @@
 ---
 name: aspect-cli
-description: Work with Aspect, the media asset management platform, through its `aspect` CLI — upload and download media, mount projects as local drives, and track background transfers. Use when the user mentions Aspect, an aspect:// path, an app.aspect.inc link, or moving files to or from Aspect.
+description: Work with Aspect, the media asset management platform, through its `aspect` CLI — upload and download media, mount teams as local drives, and track background transfers. Use when the user mentions Aspect, an aspect:// path, an app.aspect.inc link, or moving files to or from Aspect.
 ---
 
 # Aspect CLI
 
-`aspect` moves files between the local machine and Aspect and mounts Aspect projects as local volumes. Remote locations are written as `aspect://` URLs.
+`aspect` moves files between the local machine and Aspect and mounts Aspect teams as local volumes. Remote locations are written as `aspect://` URLs.
 
 ## Scope
 
@@ -36,15 +36,17 @@ Users create API keys in Aspect settings. A user who signed in interactively (`a
 
 ## Addressing
 
-Remote paths are `aspect://<workspace>/<project>/<path>`, for example `aspect://Acme/MyProject/Renders`. Prefer naming the workspace explicitly. `~` stands for the user's default workspace (`aspect://~/MyProject/Renders`) — use it only when the user has one set and means it.
+Remote paths are `aspect://<workspace>/<team>/<path>`, for example `aspect://Acme/MyTeam/Renders`. Prefer naming the workspace explicitly. `~` stands for the user's default workspace (`aspect://~/MyTeam/Renders`) — use it only when the user has one set and means it.
 
 There is no `--workspace` flag. `~` resolves through the `ASPECT_WORKSPACE` env var (name or id), then the user's stored default, then sole workspace membership. Never set the stored default (`aspect workspace use`) unless the user explicitly asks for that; when the default is missing or wrong, name the workspace in the URL instead. List workspaces with `aspect workspace list --json`.
+
+`aspect ls aspect://<workspace>/<team>/<path> --json` lists directories and assets only; canvases and collections do not appear, so use the Aspect MCP tools `canvases_list` and `collections_list` for them.
 
 ## Transfers
 
 ```sh
-aspect upload <local-file-or-dir>... aspect://<workspace>/<project>/<path> [--replace | --keep-both] [--detach] --json
-aspect download aspect://<workspace>/<project>/<path> [local-dir] [--variant original|stream_proxy|preview] [--replace | --keep-both] [--detach] --json
+aspect upload <local-file-or-dir>... aspect://<workspace>/<team>/<path> [--replace | --keep-both] [--detach] --json
+aspect download aspect://<workspace>/<team>/<path> [local-dir] [--variant original|stream_proxy|preview] [--replace | --keep-both] [--detach] --json
 ```
 
 Name conflicts are skipped by default; `--replace` overwrites, `--keep-both` keeps both copies (mutually exclusive).
@@ -55,9 +57,9 @@ For large or long-running transfers, add `--detach`: the command returns immedia
 
 ## Mounts and the filesystem service
 
-`aspect mount aspect://Acme/MyProject --json` mounts a project (or a directory under it) as a local volume, so its files can be read and written with ordinary filesystem tools; `aspect unmount` removes it. Mounting needs platform prerequisites (FUSE on Linux, WinFSP on Windows); non-interactive runs never auto-install them — a structured failure explains what is missing, and `aspect doctor --json` diagnoses the environment.
+`aspect mount aspect://Acme/MyTeam --json` mounts a team (or a directory under it) as a local volume, so its files can be read and written with ordinary filesystem tools; `aspect unmount` removes it. Mounting needs platform prerequisites (FUSE on Linux, WinFSP on Windows); non-interactive runs never auto-install them — a structured failure explains what is missing, and `aspect doctor --json` diagnoses the environment.
 
-`aspect pin add aspect://Acme/MyProject/Renders --json` keeps a project, directory, or file downloaded for offline use on mounts (re-pinning is a no-op that returns the same pin); `aspect pin list --json` shows every pin with its sync status and synced/total bytes, and `aspect pin remove <url | pin-id>` unpins. A file that is covered only by a pinned parent has no pin of its own (`not_pinned`) — unpin the parent.
+`aspect pin add aspect://Acme/MyTeam/Renders --json` keeps a team, directory, or file downloaded for offline use on mounts (re-pinning is a no-op that returns the same pin); `aspect pin list --json` shows every pin with its sync status and synced/total bytes, and `aspect pin remove <url | pin-id>` unpins. A file that is covered only by a pinned parent has no pin of its own (`not_pinned`) — unpin the parent.
 
 `aspect settings list --json` lists every setting for Aspect on this computer (today, the cache and pin storage limits) with its name, current `value` and `unit`, and what it controls — read the names from there rather than guessing; `aspect settings set <setting> <size>` changes one, e.g. `aspect settings set cache-limit 200GB`. Sizes need a unit. The service refuses a limit under its minimum or a pin limit below what is already pinned (`daemon_error`).
 
